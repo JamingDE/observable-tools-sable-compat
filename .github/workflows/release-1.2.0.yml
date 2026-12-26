@@ -19,7 +19,7 @@ jobs:
           set -euo pipefail
           target=cf3b7090a2fc987073d6141355a4b09842220ab9
           jar=Sable-Observable-1.2.0.jar
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/dist/$jar?ref=$target" > "$jar"
+          gh api "repos/$GH_REPO/git/blobs/1ca54cf2d1220fd91da7a5b85d6702b17c21f8c4" --jq .content | base64 --decode > "$jar"
           echo "eaae6cd336d6286e92a0933c3564867549c8024c27fb0f6391fe472be24feb06  $jar" | sha256sum --check
           cat > notes.md <<'NOTES'
           Client-side addon for **Minecraft 1.21.1 / NeoForge**. Download the jar below and place it in your client mods folder. Remove older versions first.
