@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.39'
+}
+
+group = 'lens'
+version = '1.2.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { mavenCentral() }
+sourceSets.main {
+    java.srcDirs = ['src']
+    resources.srcDirs = ['res']
+}
+
+def mods = file(providers.environmentVariable('MODS').getOrElse('libs'))
+def sable = new File(mods, 'sable-neoforge-1.21.1-2.0.6.jar')
+def minimap = new File(mods, 'xaerominimap-neoforge-1.21.1-26.6.0.jar')
+def nested = layout.buildDirectory.dir('nested')
+def unpack = tasks.register('unpackModLibraries', Sync) {
+    from(zipTree(sable)) { include 'META-INF/jarjar/sable-companion*.jar' }
+    from(zipTree(minimap)) { include 'META-INF/jarjar/xaerolib*.jar' }
+    into nested
+}
+dependencies {
+    implementation 'net.neoforged:neoforge:21.1.267'
+    compileOnly files(new File(mods, 'open-parties-and-claims-neoforge-1.21.1-0.34.1.jar'))
+    compileOnly files(sable, minimap, new File(mods, 'observable-5.4.4.jar'),
+        new File(mods, 'xaeroworldmap-neoforge-1.21.1-1.47.0.jar'))
+    compileOnly fileTree(nested) { include '**/*.jar' }
+}
+tasks.named('compileJava') {
+    dependsOn unpack
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-proc:none')
+}
