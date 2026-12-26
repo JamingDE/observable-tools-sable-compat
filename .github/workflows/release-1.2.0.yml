@@ -1,0 +1,38 @@
+name: Publish Sable Observable 1.2.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1.2.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the reviewed jar and publish v1.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          target=cf3b7090a2fc987073d6141355a4b09842220ab9
+          jar=Sable-Observable-1.2.0.jar
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/dist/$jar?ref=$target" > "$jar"
+          echo "eaae6cd336d6286e92a0933c3564867549c8024c27fb0f6391fe472be24feb06  $jar" | sha256sum --check
+          cat > notes.md <<'NOTES'
+          Client-side addon for **Minecraft 1.21.1 / NeoForge**. Download the jar below and place it in your client mods folder. Remove older versions first.
+
+          - See Observable timings on moving Sable sublevels.
+          - Inspect local lag by chunk, block type, machine or OPAC claim.
+          - Open Xaero's map or save waypoints at world coordinates.
+          - Press F8 to review and compare your last three scans, including from the title screen.
+
+          **Dependencies** — Observable 5.4.4, Sable 2.0.6, Xaero's Minimap 26.6.0 and World Map 1.47.0. Open Parties and Claims 0.34.1 is optional for claim names. The server needs Observable and permission to run scans.
+
+          Machine grouping is approximate. This build compiled successfully and has not been tested in game.
+
+          SHA-256: `eaae6cd336d6286e92a0933c3564867549c8024c27fb0f6391fe472be24feb06`
+          NOTES
+          gh release create v1.2.0 "$jar" --target "$target" --title "Sable Observable 1.2.0" --notes-file notes.md
