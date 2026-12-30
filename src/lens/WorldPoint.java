@@ -66,16 +66,21 @@ record WorldPoint(BlockPos pos,boolean ship,String error) {
             var world=session==null?null:session.getWorldManager().getCurrentWorld();
             if(world==null||!Minecraft.getInstance().level.dimension().equals(world.getDimId()))
                 return "Xaero world is not ready";
-            var set=world.getCurrentWaypointSet();
+            boolean fresh=world.getWaypointSet(Markers.SET)==null;
+            if(fresh)world.addWaypointSet(Markers.SET);
+            var set=world.getWaypointSet(Markers.SET);
             String name=blockName(item);
             for(var w:set.getWaypoints())
                 if(w.getName().equals(name)&&w.getX()==p.getX()&&w.getY()==p.getY()&&w.getZ()==p.getZ())
                     return "Already saved at "+p.toShortString();
-            var marker=new Waypoint(p.getX(),p.getY(),p.getZ(),name,"O",WaypointColor.AQUA,WaypointPurpose.NORMAL,false,true);
+            var marker=new Waypoint(p.getX(),p.getY(),p.getZ(),name,Markers.ICON,WaypointColor.AQUA,WaypointPurpose.NORMAL,false,true);
             set.add(marker);
-            try{session.getWorldManagerIO().saveWorld(world);}
-            catch(Exception ex){set.remove(marker);throw ex;}
-            return "Saved "+name+" at "+p.toShortString();
+            try{
+                var io=session.getWorldManagerIO();
+                Markers.record(io.getWorldFile(world),name,p,()->io.saveWorld(world));
+            }
+            catch(Exception ex){set.remove(marker);if(fresh)world.removeWaypointSet(Markers.SET);throw ex;}
+            return "Saved to "+Markers.SET+"  /  "+p.toShortString();
         }catch(Exception ex){
             System.getLogger("Observable Lens").log(System.Logger.Level.WARNING,"Waypoint failed",ex);
             return "Xaero could not save the waypoint";

@@ -82,6 +82,11 @@ final class History {
             r.dimension=mc.level.dimension().location().toString();
             r.world=mc.getCurrentServer()!=null?mc.getCurrentServer().name:
                 mc.getSingleplayerServer()!=null?mc.getSingleplayerServer().getWorldData().getLevelName():"Local world";
+            if(Scans.received()){
+                r.source="Live • "+Scans.sampleSeconds+" s";
+                current=r;
+                return;
+            }
             route(r);
             var area=new Area(r);
             r.radius=area.radius;
@@ -109,7 +114,7 @@ final class History {
             var file=session.getWorldManagerIO().getWorldFile(world).toAbsolutePath().normalize();
             if(file.startsWith(root())){
                 r.waypointFile=root().relativize(file).toString();
-                r.waypointSet=world.getCurrentWaypointSetId();
+                r.waypointSet=Markers.SET;
             }
         }catch(Exception e){log(e);}
     }
@@ -132,22 +137,6 @@ final class History {
             if(!report.waypointFile.equals(active.waypointFile))return "Use the title screen or join the original world";
             return WorldPoint.save(item,loc.point());
         }
-        try{
-            Path file=root().resolve(report.waypointFile).normalize();
-            if(!file.startsWith(root())||!file.toString().endsWith(".txt")||Files.isSymbolicLink(file)
-                ||!file.getParent().toRealPath().startsWith(root().toRealPath()))return "Xaero world directory unavailable";
-            var p=loc.point().pos();
-            String set=report.waypointSet;
-            if(set==null||set.matches("(?s).*[:\\r\\n].*")||!loc.name().matches("[a-z0-9_.-]+:[a-z0-9_./-]+"))return "Invalid waypoint metadata";
-            String entry="waypoint:"+loc.name().replace(":","§§")+":O:"+p.getX()+":"+p.getY()+":"+p.getZ()+":11:false:0:"+set+":false:0:0:false";
-            String old=Files.exists(file)?Files.readString(file):"";
-            if(old.lines().anyMatch(entry::equals))return "Waypoint already saved";
-            Path tmp=Files.createTempFile(file.getParent(),"sable-observable-", ".tmp");
-            try{
-                Files.writeString(tmp,old+(old.isEmpty()||old.endsWith("\n")?"":"\n")+entry+"\n");
-                Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-            }finally{Files.deleteIfExists(tmp);}
-            return "Saved "+loc.name()+" at "+p.toShortString();
-        }catch(Exception e){log(e);return "Could not save Xaero waypoint";}
+        return Markers.offline(report.waypointFile,loc.name(),loc.point().pos());
     }
 }

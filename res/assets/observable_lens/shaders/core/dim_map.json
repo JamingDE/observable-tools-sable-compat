@@ -1,0 +1,7 @@
+{
+  "vertex": "observable_lens:dim_map",
+  "fragment": "observable_lens:dim_map",
+  "samplers": [{"name": "Sampler0"}],
+  "attributes": ["Position"],
+  "uniforms": []
+}

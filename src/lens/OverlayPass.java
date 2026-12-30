@@ -51,7 +51,10 @@ final class OverlayPass {
     // Project in the world pass, composite after terrain, particles and depth-writing shaders.
     static void hud(RenderGuiEvent.Post event){
         var mc=Minecraft.getInstance();
-        if(mc.options.hideGui||mc.level==null||labels.isEmpty())return;
+        if(mc.options.hideGui||mc.level==null)return;
+        if(Scans.live&&mc.screen==null)
+            event.getGuiGraphics().drawString(mc.font,"LIVE  •  "+Scans.sampleSeconds+" s   /   F8 to stop",7,7,Controls.MINT,true);
+        if(labels.isEmpty())return;
         var gui=event.getGuiGraphics();
         var stack=gui.pose();
         for(var l:labels){

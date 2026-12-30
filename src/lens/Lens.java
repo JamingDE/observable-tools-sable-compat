@@ -20,12 +20,19 @@ public class Lens {
     private static observable.server.ProfilingData stale;
 
     public Lens(IEventBus mod) {
+        mod.addListener(Heatmap::register);
         mod.addListener((RegisterKeyMappingsEvent e)->e.register(KEY));
         var bus=NeoForge.EVENT_BUS;
+        bus.addListener(Heatmap::press);
+        bus.addListener(Heatmap::drag);
+        bus.addListener(Heatmap::release);
+        bus.addListener(Tps::serverTick);
         bus.addListener((ClientTickEvent.Post e)->{
             History.start();
+            Tps.tick();
             History.capture();
-            while(KEY.consumeClick())if(Minecraft.getInstance().screen==null)open("");
+            Scans.tick();
+            while(KEY.consumeClick())if(Minecraft.getInstance().screen==null)Minecraft.getInstance().setScreen(new Library(null));
         });
         bus.addListener((ScreenEvent.KeyPressed.Pre e)->{
             if(e.getScreen() instanceof net.minecraft.client.gui.screens.TitleScreen && KEY.matches(e.getKeyCode(),e.getScanCode())){
@@ -37,6 +44,9 @@ public class Lens {
             stale=Observable.INSTANCE.getRESULTS();
             History.current=null; History.last=null;
             OverlayPass.clear();
+            Scans.disconnect();
+            Tps.clear();
+            Heatmap.clear();
         });
         bus.addListener(OverlayPass::hud);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH,OverlayPass::draw);
@@ -56,6 +66,7 @@ public class Lens {
         var data=Observable.INSTANCE.getRESULTS();
         History.capture();
         var screen=new Viewer(History.current!=null?History.current:data!=null&&current()?Report.local(data):new Report());
+        screen.live=link.isEmpty();
         mc.tell(()->{
             if(mc.level==null)return;
             mc.setScreen(screen);
